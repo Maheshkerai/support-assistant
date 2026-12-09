@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use MaheshKerai\SupportAssistant\Http\Controllers\ChatController;
 use MaheshKerai\SupportAssistant\Http\Controllers\FeedbackController;
+use MaheshKerai\SupportAssistant\Http\Controllers\WidgetSetupStatusController;
 use MaheshKerai\SupportAssistant\Http\Controllers\WidgetSessionController;
 use MaheshKerai\SupportAssistant\Http\Middleware\ProtectChatPayload;
 
@@ -31,4 +32,10 @@ Route::prefix(trim(config('ai-support.api_prefix', 'api/ai-support'), '/'))
     ->middleware(['api', 'throttle:ai-support-widget-session', ProtectChatPayload::class])
     ->group(function () {
         Route::match(['POST', 'OPTIONS'], '/widget/session', WidgetSessionController::class)->name('ai-support.widget.session');
+    });
+
+Route::prefix(trim(config('ai-support.api_prefix', 'api/ai-support'), '/'))
+    ->middleware(['api', 'throttle:ai-support-widget-setup', ProtectChatPayload::class])
+    ->group(function () {
+        Route::match(['POST', 'OPTIONS'], '/widget/setup-status', WidgetSetupStatusController::class)->name('ai-support.widget.setup-status');
     });

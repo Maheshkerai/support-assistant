@@ -60,10 +60,11 @@ class AdminController extends Controller
         $data = $request->validate([
             'provider' => ['nullable', 'in:gemini'],
             'api_key' => ['nullable', 'string', 'max:500'],
+            'ip_resolve' => ['nullable', Rule::in(GeminiProvider::IP_RESOLVE_OPTIONS)],
         ]);
 
         try {
-            $models = $gemini->listModels($data['api_key'] ?? null);
+            $models = $gemini->listModels($data['api_key'] ?? null, $data['ip_resolve'] ?? null);
 
             return response()->json([
                 'ok' => true,
@@ -86,6 +87,7 @@ class AdminController extends Controller
             'provider' => ['required', 'in:gemini'],
             'model' => ['required', 'string', 'max:100'],
             'api_key' => ['nullable', 'string', 'max:500'],
+            'ip_resolve' => ['nullable', Rule::in(GeminiProvider::IP_RESOLVE_OPTIONS)],
             'widget_title' => ['required', 'string', 'max:100'],
             'widget_show_label' => ['nullable', 'boolean'],
             'welcome_message' => ['required', 'string', 'max:1000'],
@@ -205,6 +207,11 @@ class AdminController extends Controller
 
         if ($normalizedOrigins !== null) {
             $settings->put('allowed_origins', $normalizedOrigins);
+        }
+
+        // Optional so forms from older published views, which lack the field, keep working.
+        if (!empty($data['ip_resolve'])) {
+            $settings->put('ip_resolve', $data['ip_resolve']);
         }
 
         $apiKey = trim((string) ($data['api_key'] ?? ''));
@@ -359,6 +366,7 @@ class AdminController extends Controller
             'products' => $products,
             'settings' => $settings,
             'hasApiKey' => $gemini->hasApiKey(),
+            'ipResolve' => $gemini->ipResolve(),
             'currentModel' => $currentModel,
             'seedModels' => $seedModels,
             'activeTab' => $activeTab,

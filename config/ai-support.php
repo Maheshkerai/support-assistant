@@ -6,6 +6,7 @@ return [
     'database' => [
         'connection' => env('AI_SUPPORT_DB_CONNECTION', 'mysql'),
     ],
+    // Product slug used by <x-ai-support::widget /> when it has no `product` attribute.
     'product_id' => env('AI_SUPPORT_PRODUCT_ID', 'your-product'),
     'admin_middleware' => ['web', 'auth'],
     'api_middleware' => ['api', 'throttle:ai-support-chat'],
@@ -16,6 +17,16 @@ return [
     'fallback_models' => array_values(array_filter(array_map('trim', explode(',', (string) env('AI_SUPPORT_FALLBACK_MODELS', 'gemini-3.6-flash,gemini-3.5-flash'))))),
     'api_key' => env('AI_SUPPORT_API_KEY'),
     'gemini_endpoint' => 'https://generativelanguage.googleapis.com/v1beta/models',
+    // IP version used to reach the Gemini API: 'v4' (IPv4 only) or 'v6' (IPv6 only).
+    // The value saved in Admin Settings > AI provider takes priority over this default.
+    'ip_resolve' => env('AI_SUPPORT_IP_RESOLVE', 'v4'),
+    'setup_guide' => [
+        // While required settings are missing, show a step-by-step setup guide in the widget instead of the chat.
+        'enabled' => (bool) env('AI_SUPPORT_SETUP_GUIDE', true),
+        // Who sees it. 'admins': people who pass `admin_middleware` (everyone else gets no widget until setup is
+        // finished). 'everyone': every visitor, useful on a development site.
+        'audience' => env('AI_SUPPORT_SETUP_GUIDE_AUDIENCE', 'admins'),
+    ],
     'widget' => [
         'enabled' => true,
         'position' => 'bottom-right',

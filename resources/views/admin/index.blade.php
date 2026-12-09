@@ -57,6 +57,10 @@
 
     $valProvider = $isSettingsPost ? (string) old('provider', 'gemini') : (string) $settings->get('provider', config('ai-support.provider', 'gemini'));
     $valModel = $isSettingsPost ? (string) old('model', $currentModel) : (string) $currentModel;
+    $valIpResolve = $isSettingsPost ? (string) old('ip_resolve', $ipResolve ?? 'v6') : (string) ($ipResolve ?? config('ai-support.ip_resolve', 'v6'));
+    if (!in_array($valIpResolve, \MaheshKerai\SupportAssistant\Services\GeminiProvider::IP_RESOLVE_OPTIONS, true)) {
+        $valIpResolve = \MaheshKerai\SupportAssistant\Services\GeminiProvider::IP_RESOLVE_DEFAULT;
+    }
     $valTitle = $isSettingsPost ? (string) old('widget_title') : (string) $settings->get('widget_title', config('ai-support.widget.title', 'AI Support Assistant'));
     $valWidgetShowLabel = $isSettingsPost ? (bool) old('widget_show_label') : (bool) $settings->get('widget_show_label', config('ai-support.widget.show_label', true));
     $valWelcome = $isSettingsPost ? (string) old('welcome_message') : (string) $settings->get('welcome_message', config('ai-support.widget.welcome_message', 'Hello! How can we help you today?'));
@@ -96,7 +100,7 @@
     $settingsNav = [
         'Assistant' => [
             'general' => ['label' => 'General', 'icon' => 'sliders', 'fields' => ['enabled', 'widget_enabled', 'api_enabled']],
-            'provider' => ['label' => 'AI provider', 'icon' => 'cpu', 'fields' => ['provider', 'model', 'api_key']],
+            'provider' => ['label' => 'AI provider', 'icon' => 'cpu', 'fields' => ['provider', 'model', 'api_key', 'ip_resolve']],
             'behavior' => ['label' => 'AI behavior', 'icon' => 'message', 'fields' => ['fallback_message', 'max_output_tokens']],
         ],
         'Chat widget' => [
@@ -2280,6 +2284,15 @@
                         </div>
 
                         <div class="field">
+                            <label for="setting-ip-resolve">Connection IP version</label>
+                            <select id="setting-ip-resolve" name="ip_resolve" class="control" aria-describedby="ip-resolve-help" @if ($errors->has('ip_resolve')) aria-invalid="true" @endif>
+                                <option value="v6" @selected($valIpResolve === 'v6')>IPv6</option>
+                                <option value="v4" @selected($valIpResolve === 'v4')>IPv4</option>
+                            </select>
+                            <p id="ip-resolve-help" class="hint">IP version this server uses to reach the Gemini API. Switch to IPv4 if requests time out or fail to connect over IPv6. Refresh models uses the selected value.</p>
+                        </div>
+
+                        <div class="field">
                             <label for="setting-api-key">API key</label>
                             <div class="inline-row">
                                 <input type="password" id="setting-api-key" name="api_key" value=""
@@ -3300,6 +3313,7 @@
             const refreshModelsBtn = document.getElementById('refresh-models-btn');
             const modelStatus = document.getElementById('model-status');
             const providerSelect = document.getElementById('setting-provider');
+            const ipResolveSelect = document.getElementById('setting-ip-resolve');
             const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
             const modelsUrl = @json(route('ai-support.admin.models'));
             const hasSavedApiKey = @json($hasApiKey);
@@ -3336,6 +3350,7 @@
                         body: JSON.stringify({
                             provider: providerSelect ? providerSelect.value : 'gemini',
                             api_key: typedKey || null,
+                            ip_resolve: ipResolveSelect ? ipResolveSelect.value : null,
                         }),
                     });
                     const payload = await response.json();

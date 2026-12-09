@@ -66,6 +66,9 @@ AI_SUPPORT_PROVIDER=gemini
 AI_SUPPORT_MODEL=gemini-3.5-flash-lite
 AI_SUPPORT_FALLBACK_MODELS=gemini-3.6-flash,gemini-3.5-flash
 AI_SUPPORT_API_KEY=YOUR_GEMINI_API_KEY
+AI_SUPPORT_IP_RESOLVE=v6
+AI_SUPPORT_SETUP_GUIDE=true
+AI_SUPPORT_SETUP_GUIDE_AUDIENCE=admins
 ```
 
 | Variable | Default | Description |
@@ -73,13 +76,16 @@ AI_SUPPORT_API_KEY=YOUR_GEMINI_API_KEY
 | `AI_SUPPORT_ENABLED` | `true` | Global fallback enable flag (overridden by Admin Settings UI). |
 | `AI_SUPPORT_API_ENABLED` | `true` | Default flag for external API access (`Enable API` setting). |
 | `AI_SUPPORT_DB_CONNECTION` | `mysql` | Database connection name used by all `ai_support_*` tables and migrations (keeps package tables on the central MySQL database in multi-database/tenant setups). |
-| `AI_SUPPORT_PRODUCT_ID` | `your-product` | Default product slug fallback. |
+| `AI_SUPPORT_PRODUCT_ID` | `your-product` | Product slug used by `<x-ai-support::widget />` when it has no `product` attribute. Leave unset to use the only active product from the Products tab. |
 | `AI_SUPPORT_ADMIN_PATH` | `ai-support` | URL prefix for the Admin Panel routes. |
 | `AI_SUPPORT_API_PREFIX` | `api/ai-support` | URL prefix for the chat API endpoint. |
 | `AI_SUPPORT_PROVIDER` | `gemini` | Active AI provider (`gemini`). |
 | `AI_SUPPORT_MODEL` | `gemini-3.5-flash-lite` | Primary Gemini model fallback if not set in Admin Settings. |
 | `AI_SUPPORT_FALLBACK_MODELS` | `gemini-3.6-flash,gemini-3.5-flash` | Comma-separated fallback models used automatically on `404`/`429`/`502`/`503`/`504` or timeouts. |
 | `AI_SUPPORT_API_KEY` | `null` | Fallback Gemini API key if not saved via the Admin Settings UI. |
+| `AI_SUPPORT_IP_RESOLVE` | `v6` | IP version used to reach the Gemini API: `v4` or `v6`. Fallback when not saved via the Admin Settings UI. |
+| `AI_SUPPORT_SETUP_GUIDE` | `true` | Show the step-by-step setup guide in the widget while required settings are missing. Set to `false` to keep the previous behaviour (the chat opens even when it cannot answer). |
+| `AI_SUPPORT_SETUP_GUIDE_AUDIENCE` | `admins` | Who sees the guide: `admins` (people who pass `admin_middleware`) or `everyone` (every visitor, for development sites). |
 
 ### 3. Run Database Migrations
 Creates `ai_support_products`, `ai_support_documents`, `ai_support_conversations`, `ai_support_messages`, `ai_support_settings`, `ai_support_answers`, `ai_support_answer_terms`, and `ai_support_feedback`. Run it again after upgrading:
@@ -110,6 +116,7 @@ Visit `/ai-support` (or `/ai-support/settings` directly):
 2. **AI provider**
    - **Provider:** `Google Gemini`.
    - **API key:** Enter your Gemini API key and click **Save settings**. The key is encrypted via Laravel `Crypt` before storage and the input remains empty on reload with `"Already configured. Leave it empty to keep the existing API key unchanged."` shown below it.
+   - **Connection IP version:** `IPv6` (default) or `IPv4`, applied to model listing and chat requests to Gemini. Switch to `IPv4` if your server has no working IPv6 route and requests fail to connect; **Refresh models** tests the selected value before you save.
    - **Model:** Automatically fetches available `generateContent` Gemini models from Google's API when a key is configured. Click **Refresh models** anytime after entering or updating an API key.
 3. **Widget appearance**
    - **Widget title**, **Show button text label** (switch between `Icon & label` and `Icon only`), **Welcome message**, **Widget position** (`Bottom right` / `Bottom left`), and **Widget color** (synced color picker + hex input).
@@ -230,10 +237,33 @@ php artisan ai-support:index-answers
 Add the Blade component once before `</body>` in your main layout:
 
 ```blade
-<x-ai-support::widget product="eschool-saas" />
+<x-ai-support::widget />
 ```
 
-Use a different `product` slug in each product's layout, or register multiple products in a central admin host.
+The product is resolved automatically, in this order:
+
+1. The `product` attribute, if you pass one (`<x-ai-support::widget product="eschool-saas" />` keeps working).
+2. `AI_SUPPORT_PRODUCT_ID` (`ai-support.product_id`), unless it is still the `your-product` placeholder.
+3. The only active product registered in the Products tab.
+
+If none of these identifies exactly one product (no active product, or several with no `AI_SUPPORT_PRODUCT_ID`), the widget is not rendered and a warning is written to the Laravel log. Pass `product="your-slug"` explicitly in that case, for example when one host app serves several products.
+
+### Setup Guide (when configuration is incomplete)
+
+If AI Support is enabled but the chat cannot answer yet, the widget shows a step-by-step setup guide instead of the chat. Each step is marked **Done** or **Required**, the next one to do is highlighted, and every unfinished step links to the admin page that fixes it (the AI provider section of Settings, or the Products tab):
+
+| Step | Counts as done when |
+| --- | --- |
+| Connect your AI provider | A supported provider is selected and a usable API key can be read: not blank, not a placeholder such as `YOUR_GEMINI_API_KEY`, and decryptable with the current `APP_KEY`. |
+| Select an AI model | A model name is saved or configured (a configured fallback model counts). |
+| Add product documentation | The widget's product is registered and active, has a documentation URL and sitemap, and at least one page has been synced. Checked for the product the widget resolved, not for the whole install. |
+| Finish bot protection | Only listed when reCAPTCHA is turned on: both the site key and the secret key are set. |
+
+The guide updates itself while the chat panel is open: it re-checks every few seconds, when you return to the tab, and via **Check again**. When the last step is done it switches to the normal chat without a page reload. If the widget tag had no `product` and none could be resolved when the page loaded (for example the very first product is added while the page is open), it asks you to reload instead, because the chat needs the product slug.
+
+Nothing secret reaches the browser: the guide carries only step names, states, counts and admin links. It is shown only to people who pass `admin_middleware` (the same check that protects the admin pages it links to); everyone else gets no widget until setup is finished, rather than a chat that cannot answer. The status endpoint (`POST /api/ai-support/widget/setup-status`) requires a signed claim that is only issued to those viewers.
+
+If your admin middleware cannot be evaluated outside its own route (for example it relies on route parameters), set `AI_SUPPORT_SETUP_GUIDE_AUDIENCE=everyone` while setting up, or `AI_SUPPORT_SETUP_GUIDE=false` to turn the guide off. If you published the views, republish `widget.blade.php` to get the guide markup.
 
 ### Theme Support (System, Light, and Dark)
 The widget and admin UI automatically adapt to:

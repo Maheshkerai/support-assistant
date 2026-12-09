@@ -27,6 +27,8 @@ class AiSupportServiceProvider extends ServiceProvider
         $this->app->singleton(Services\DocumentationSearchService::class);
         $this->app->singleton(Services\DocumentationSyncService::class);
         $this->app->singleton(Services\GeminiProvider::class);
+        $this->app->singleton(Services\SetupStatus::class);
+        $this->app->singleton(Services\SetupGuideAccess::class);
         $this->app->singleton(Services\TenantResolver::class);
         $this->app->singleton(Services\QuestionMatcher::class, fn() => new Services\QuestionMatcher((array) config('ai-support.answer_reuse.synonyms', [])));
         $this->app->singleton(Services\AnswerReuseService::class);
@@ -69,6 +71,18 @@ class AiSupportServiceProvider extends ServiceProvider
                 ->response(function (Request $req, array $headers) {
                     return response()->json([
                         'message' => 'Too many session initialization requests. Please wait a moment.',
+                        'code' => 'rate_limit_exceeded',
+                        'retry_after' => (int) ($headers['Retry-After'] ?? 60),
+                    ], 429, $headers);
+                });
+        });
+
+        RateLimiter::for('ai-support-widget-setup', function (Request $request) {
+            return Limit::perMinute(60)
+                ->by('setup-status:' . ($request->ip() ?: 'unknown'))
+                ->response(function (Request $req, array $headers) {
+                    return response()->json([
+                        'message' => 'Too many setup status requests. Please wait a moment.',
                         'code' => 'rate_limit_exceeded',
                         'retry_after' => (int) ($headers['Retry-After'] ?? 60),
                     ], 429, $headers);

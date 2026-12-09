@@ -13,6 +13,11 @@
         data-endpoint="{{ url('/' . $apiPrefix . '/widget/chat') }}"
         data-feedback-endpoint="{{ ($feedbackEnabled ?? false) ? url('/' . $apiPrefix . '/widget/feedback') : '' }}"
         data-tenant-claim="{{ $tenantClaim ?? '' }}"
+        @if (!empty($setupGuide))
+        data-setup-guide="{{ json_encode($setupGuide, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) }}"
+        data-setup-endpoint="{{ $setupEndpoint ?? '' }}"
+        data-setup-claim="{{ $setupClaim ?? '' }}"
+        @endif
         data-recaptcha-enabled="{{ !empty($recaptchaEnabled) ? '1' : '0' }}"
         data-recaptcha-version="{{ ($recaptchaVersion ?? 'v3') === 'v2' ? 'v2' : 'v3' }}"
         data-recaptcha-site-key="{{ $recaptchaSiteKey ?? '' }}"
@@ -864,6 +869,282 @@
                     font-size: 16px
                 }
             }
+            @if (!empty($setupGuide))
+            /* Setup guide: replaces the chat while required settings are missing */
+            #mk-ai-support .mk-setup {
+                --mk-ok: #15803d;
+                --mk-ok-bg: #dcfce7;
+                --mk-todo: #92400e;
+                --mk-todo-bg: #fef3c7;
+                box-sizing: border-box;
+                flex: 1;
+                min-height: 0;
+                display: flex;
+                flex-direction: column;
+                background: var(--mk-canvas-bg);
+                color: var(--mk-text)
+            }
+
+            @supports (color: light-dark(white, black)) {
+                #mk-ai-support .mk-setup {
+                    --mk-ok: light-dark(#15803d, #86efac);
+                    --mk-ok-bg: light-dark(#dcfce7, #0f2a1c);
+                    --mk-todo: light-dark(#92400e, #fcd34d);
+                    --mk-todo-bg: light-dark(#fef3c7, #292010)
+                }
+            }
+
+            #mk-ai-support .mk-setup[hidden] {
+                display: none
+            }
+
+            #mk-ai-support.mk-setup-active .mk-messages,
+            #mk-ai-support.mk-setup-active .mk-notice,
+            #mk-ai-support.mk-setup-active .mk-captcha-wrap,
+            #mk-ai-support.mk-setup-active form {
+                display: none
+            }
+
+            #mk-ai-support .mk-setup-scroll {
+                box-sizing: border-box;
+                flex: 1;
+                min-height: 0;
+                overflow: auto;
+                padding: var(--mk-messages-pad, 12px);
+                display: flex;
+                flex-direction: column;
+                gap: 12px
+            }
+
+            #mk-ai-support .mk-setup-title {
+                margin: 0;
+                font-size: 15px;
+                line-height: 1.3;
+                font-weight: 700
+            }
+
+            #mk-ai-support .mk-setup-title:focus {
+                outline: none
+            }
+
+            #mk-ai-support .mk-setup-intro {
+                margin: 0;
+                font-size: 13px;
+                line-height: 1.45;
+                color: var(--mk-text-muted)
+            }
+
+            #mk-ai-support .mk-setup-progress {
+                display: flex;
+                align-items: center;
+                gap: 10px
+            }
+
+            #mk-ai-support .mk-setup-bar {
+                flex: 1;
+                block-size: 6px;
+                border-radius: 99px;
+                background: var(--mk-msg-bg);
+                box-shadow: inset 0 0 0 1px var(--mk-panel-border);
+                overflow: hidden
+            }
+
+            #mk-ai-support .mk-setup-bar span {
+                display: block;
+                block-size: 100%;
+                inline-size: 0;
+                border-radius: inherit;
+                background: var(--mk-ai-color);
+                transition: inline-size .25s ease
+            }
+
+            #mk-ai-support .mk-setup-count {
+                font-size: 12px;
+                font-weight: 600;
+                font-variant-numeric: tabular-nums;
+                white-space: nowrap;
+                color: var(--mk-text-muted)
+            }
+
+            #mk-ai-support .mk-setup-steps {
+                list-style: none;
+                margin: 0;
+                padding: 0;
+                display: flex;
+                flex-direction: column;
+                gap: var(--mk-messages-gap, 8px)
+            }
+
+            #mk-ai-support .mk-step {
+                box-sizing: border-box;
+                display: flex;
+                gap: 10px;
+                padding: var(--mk-msg-pad, 10px 12px);
+                border-radius: var(--mk-msg-radius, 12px);
+                border: 1px solid var(--mk-panel-border);
+                background: var(--mk-msg-bg);
+                color: var(--mk-msg-text)
+            }
+
+            #mk-ai-support .mk-step[data-current="true"] {
+                border-color: var(--mk-ai-color);
+                box-shadow: 0 0 0 1px var(--mk-ai-color)
+            }
+
+            #mk-ai-support .mk-step-icon {
+                flex: none;
+                display: grid;
+                place-items: center;
+                inline-size: 24px;
+                block-size: 24px;
+                border-radius: 50%;
+                font-size: 12px;
+                font-weight: 700;
+                background: var(--mk-todo-bg);
+                color: var(--mk-todo)
+            }
+
+            #mk-ai-support .mk-step[data-status="complete"] .mk-step-icon {
+                background: var(--mk-ok-bg);
+                color: var(--mk-ok)
+            }
+
+            #mk-ai-support .mk-step-icon svg {
+                inline-size: 14px;
+                block-size: 14px;
+                display: block
+            }
+
+            #mk-ai-support .mk-step-body {
+                flex: 1;
+                min-width: 0;
+                display: flex;
+                flex-direction: column;
+                gap: 4px
+            }
+
+            #mk-ai-support .mk-step-head {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                flex-wrap: wrap;
+                gap: 4px 8px
+            }
+
+            #mk-ai-support .mk-step-title {
+                font-size: 13.5px;
+                line-height: 1.35
+            }
+
+            #mk-ai-support .mk-step-badge {
+                font-size: 11px;
+                font-weight: 700;
+                line-height: 1.4;
+                padding: 1px 8px;
+                border-radius: 99px;
+                background: var(--mk-todo-bg);
+                color: var(--mk-todo)
+            }
+
+            #mk-ai-support .mk-step[data-status="complete"] .mk-step-badge {
+                background: var(--mk-ok-bg);
+                color: var(--mk-ok)
+            }
+
+            #mk-ai-support .mk-step-detail {
+                margin: 0;
+                font-size: 12.5px;
+                line-height: 1.45;
+                overflow-wrap: anywhere
+            }
+
+            #mk-ai-support .mk-step-action {
+                align-self: flex-start;
+                display: inline-flex;
+                align-items: center;
+                min-block-size: 32px;
+                box-sizing: border-box;
+                margin-top: 2px;
+                padding: 4px 12px;
+                border-radius: var(--mk-link-radius, 8px);
+                border: 1px solid var(--mk-link-border);
+                background: var(--mk-link-bg);
+                color: var(--mk-link);
+                font-size: 12.5px;
+                font-weight: 600;
+                text-decoration: none
+            }
+
+            #mk-ai-support .mk-step-action:hover {
+                background: var(--mk-link-hover-bg, var(--mk-link-bg));
+                border-color: var(--mk-link-hover-border, var(--mk-link-border))
+            }
+
+            #mk-ai-support .mk-step[data-current="true"] .mk-step-action {
+                background: var(--mk-ai-color);
+                border-color: transparent;
+                color: var(--mk-on-brand, #fff)
+            }
+
+            #mk-ai-support .mk-step[data-current="true"] .mk-step-action:hover {
+                filter: brightness(1.08)
+            }
+
+            #mk-ai-support .mk-step-action:focus-visible,
+            #mk-ai-support .mk-setup-refresh:focus-visible {
+                outline: 2px solid var(--mk-focus-ring);
+                outline-offset: 2px
+            }
+
+            #mk-ai-support .mk-setup-foot {
+                box-sizing: border-box;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 8px;
+                padding: var(--mk-footer-pad, 10px);
+                border-top: 1px solid var(--mk-footer-border);
+                background: var(--mk-footer-bg)
+            }
+
+            #mk-ai-support .mk-setup-status {
+                min-width: 0;
+                font-size: 12px;
+                line-height: 1.35;
+                color: var(--mk-text-muted)
+            }
+
+            #mk-ai-support .mk-setup-refresh {
+                flex: none;
+                min-inline-size: 44px;
+                min-block-size: 36px;
+                padding: 0 14px;
+                border-radius: var(--mk-send-radius, 8px);
+                border: 1px solid var(--mk-input-border);
+                background: var(--mk-input-bg);
+                color: var(--mk-input-text);
+                font: inherit;
+                font-weight: 600;
+                cursor: pointer
+            }
+
+            @media(forced-colors:active) {
+                #mk-ai-support .mk-step {
+                    border: 1px solid CanvasText
+                }
+
+                #mk-ai-support .mk-step-action {
+                    border: 1px solid LinkText;
+                    color: LinkText
+                }
+            }
+
+            @media(prefers-reduced-motion:reduce) {
+                #mk-ai-support .mk-setup-bar span {
+                    transition: none
+                }
+            }
+            @endif
         </style>
         <svg aria-hidden="true" width="0" height="0"
             style="position:absolute;width:0;height:0;overflow:hidden">
@@ -911,6 +1192,24 @@
                     </button>
                 </div>
             </div>
+            @if (!empty($setupGuide))
+                <section class="mk-setup" aria-labelledby="mk-setup-title" hidden>
+                    <div class="mk-setup-scroll">
+                        <h2 class="mk-setup-title" id="mk-setup-title" tabindex="-1">Finish setting up AI Support</h2>
+                        <p class="mk-setup-intro">Chat starts working as soon as the steps below are done.</p>
+                        <div class="mk-setup-progress">
+                            <div class="mk-setup-bar" role="progressbar" aria-label="Setup progress" aria-valuemin="0"
+                                aria-valuemax="100" aria-valuenow="0"><span></span></div>
+                            <span class="mk-setup-count"></span>
+                        </div>
+                        <ol class="mk-setup-steps"></ol>
+                    </div>
+                    <div class="mk-setup-foot">
+                        <span class="mk-setup-status" role="status" aria-live="polite"></span>
+                        <button type="button" class="mk-setup-refresh">Check again</button>
+                    </div>
+                </section>
+            @endif
             <div class="mk-messages" aria-live="polite" aria-busy="false">
                 <div class="mk-msg assistant">
                     <p>{{ $welcome }}</p>
@@ -968,6 +1267,22 @@
             const recaptchaEnabled = root.dataset.recaptchaEnabled === '1';
             const recaptchaVersion = root.dataset.recaptchaVersion === 'v2' ? 'v2' : 'v3';
             const recaptchaSiteKey = (root.dataset.recaptchaSiteKey || '').trim();
+
+            // Setup guide: shown instead of the chat until the server reports every required setting is done.
+            const setupEl = root.querySelector('.mk-setup');
+            const setupSteps = setupEl ? setupEl.querySelector('.mk-setup-steps') : null;
+            const setupTitle = setupEl ? setupEl.querySelector('.mk-setup-title') : null;
+            const setupBar = setupEl ? setupEl.querySelector('.mk-setup-bar') : null;
+            const setupCount = setupEl ? setupEl.querySelector('.mk-setup-count') : null;
+            const setupStatusEl = setupEl ? setupEl.querySelector('.mk-setup-status') : null;
+            const setupRefresh = setupEl ? setupEl.querySelector('.mk-setup-refresh') : null;
+            const setupEndpoint = (root.dataset.setupEndpoint || '').trim();
+            const setupClaim = (root.dataset.setupClaim || '').trim();
+            const SETUP_POLL_MS = 8000;
+            let setupMode = false;
+            let setupTimer = null;
+            let setupChecking = false;
+            let setupNeedsReload = false;
 
             let sessionToken = '';
             let sessionExpiresAt = 0;
@@ -1271,6 +1586,234 @@
                 setSending(false);
             }
 
+            function setupSafeUrl(value) {
+                try {
+                    const parsed = new URL(String(value || ''), window.location.href);
+                    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : '';
+                } catch {
+                    return '';
+                }
+            }
+
+            function setupCheckIcon() {
+                const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                svg.setAttribute('viewBox', '0 0 24 24');
+                svg.setAttribute('fill', 'none');
+                svg.setAttribute('stroke', 'currentColor');
+                svg.setAttribute('stroke-width', '3');
+                svg.setAttribute('stroke-linecap', 'round');
+                svg.setAttribute('stroke-linejoin', 'round');
+                svg.setAttribute('aria-hidden', 'true');
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+                path.setAttribute('points', '20 6 9 17 4 12');
+                svg.appendChild(path);
+                return svg;
+            }
+
+            function setupText(tag, className, text) {
+                const node = document.createElement(tag);
+                node.className = className;
+                node.textContent = text;
+                return node;
+            }
+
+            function renderSetup(data) {
+                if (!setupEl || !setupSteps || !data || !Array.isArray(data.steps)) return;
+                const steps = data.steps;
+                const done = steps.filter((step) => step && step.status === 'complete').length;
+                const percent = steps.length ? Math.round((done / steps.length) * 100) : 0;
+                let currentMarked = false;
+
+                setupSteps.replaceChildren(...steps.map((step, index) => {
+                    const complete = step.status === 'complete';
+                    const item = document.createElement('li');
+                    item.className = 'mk-step';
+                    item.dataset.status = complete ? 'complete' : 'pending';
+                    // The first unfinished step is the one to do next.
+                    if (!complete && !currentMarked) {
+                        currentMarked = true;
+                        item.dataset.current = 'true';
+                    }
+
+                    const icon = document.createElement('span');
+                    icon.className = 'mk-step-icon';
+                    icon.setAttribute('aria-hidden', 'true');
+                    if (complete) {
+                        icon.appendChild(setupCheckIcon());
+                    } else {
+                        icon.textContent = String(index + 1);
+                    }
+
+                    const head = document.createElement('div');
+                    head.className = 'mk-step-head';
+                    head.appendChild(setupText('strong', 'mk-step-title', String(step.title || '')));
+                    head.appendChild(setupText('span', 'mk-step-badge', complete ? 'Done' : 'Required'));
+
+                    const body = document.createElement('div');
+                    body.className = 'mk-step-body';
+                    body.appendChild(head);
+                    body.appendChild(setupText('p', 'mk-step-detail', String(step.detail || '')));
+
+                    const href = step.action ? setupSafeUrl(step.action.url) : '';
+                    if (!complete && href) {
+                        const link = setupText('a', 'mk-step-action', String(step.action.label || 'Open settings'));
+                        link.href = href;
+                        link.target = '_blank';
+                        link.rel = 'noopener noreferrer';
+                        body.appendChild(link);
+                    }
+
+                    item.appendChild(icon);
+                    item.appendChild(body);
+                    return item;
+                }));
+
+                if (setupCount) setupCount.textContent = done + ' of ' + steps.length + ' done';
+                if (setupBar) {
+                    setupBar.setAttribute('aria-valuenow', String(percent));
+                    const fill = setupBar.querySelector('span');
+                    if (fill) fill.style.inlineSize = percent + '%';
+                }
+            }
+
+            function setSetupStatus(message) {
+                if (setupStatusEl) setupStatusEl.textContent = message;
+            }
+
+            function scheduleSetupPoll() {
+                if (setupTimer) {
+                    clearTimeout(setupTimer);
+                    setupTimer = null;
+                }
+                if (!setupMode) return;
+                setupTimer = setTimeout(async () => {
+                    setupTimer = null;
+                    // Nobody is looking while the chat is closed or the tab is in the background.
+                    if (root.classList.contains('open') && document.visibilityState === 'visible') {
+                        await checkSetup(false);
+                    }
+                    scheduleSetupPoll();
+                }, SETUP_POLL_MS);
+            }
+
+            function enterSetup(data) {
+                setupMode = true;
+                root.classList.add('mk-setup-active');
+                if (setupEl) setupEl.hidden = false;
+                renderSetup(data);
+                setSetupStatus('');
+                scheduleSetupPoll();
+            }
+
+            function leaveSetup() {
+                setupMode = false;
+                if (setupTimer) {
+                    clearTimeout(setupTimer);
+                    setupTimer = null;
+                }
+                root.classList.remove('mk-setup-active');
+                if (setupEl) setupEl.hidden = true;
+                if (root.classList.contains('open')) {
+                    prepareChat();
+                    showNotice('Setup is complete. You can start chatting now.', 'info');
+                    setTimeout(() => {
+                        if (noticeEl && noticeEl.dataset.kind === 'info') clearNotice();
+                    }, 6000);
+                }
+            }
+
+            async function checkSetup(manual) {
+                if (!setupMode || setupChecking || !setupEndpoint || !setupClaim) return;
+                setupChecking = true;
+                if (setupRefresh) setupRefresh.disabled = true;
+                if (manual) setSetupStatus('Checking...');
+
+                try {
+                    const response = await fetch(setupEndpoint, {
+                        method: 'POST',
+                        credentials: resolveCredentialsMode(setupEndpoint),
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-AI-Support-Setup': setupClaim,
+                        },
+                        body: JSON.stringify({ product: root.dataset.product || '' }),
+                    });
+                    const data = parseJsonSafe(await response.text());
+
+                    if (response.status === 429) {
+                        setSetupStatus('Too many checks. Trying again shortly.');
+                        return;
+                    }
+                    if (!response.ok || !data || !data.ok) {
+                        // The page was rendered with a claim that no longer works; polling again cannot fix that.
+                        if (response.status === 403 && setupTimer) {
+                            clearTimeout(setupTimer);
+                            setupTimer = null;
+                        }
+                        setSetupStatus(response.status === 403
+                            ? 'This guide can no longer refresh itself. Reload the page to check again.'
+                            : 'Could not check the setup status. Trying again shortly.');
+                        return;
+                    }
+
+                    renderSetup(data);
+                    if (!data.ready) {
+                        setSetupStatus('Checked just now.');
+                        return;
+                    }
+                    if (root.dataset.product) {
+                        leaveSetup();
+                        return;
+                    }
+                    // The page rendered without knowing its product, so the chat needs a fresh page to learn it.
+                    setupNeedsReload = true;
+                    if (setupTimer) {
+                        clearTimeout(setupTimer);
+                        setupTimer = null;
+                    }
+                    setSetupStatus('Setup is complete. Reload the page to start chatting.');
+                    if (setupRefresh) setupRefresh.textContent = 'Reload page';
+                } catch {
+                    setSetupStatus('Could not reach the server. Trying again shortly.');
+                } finally {
+                    setupChecking = false;
+                    if (setupRefresh) setupRefresh.disabled = false;
+                }
+            }
+
+            if (setupRefresh) {
+                setupRefresh.addEventListener('click', () => {
+                    if (setupNeedsReload) {
+                        window.location.reload();
+                        return;
+                    }
+                    checkSetup(true);
+                });
+            }
+            // An administrator finishing a step in another tab comes back to this one.
+            const recheckSetup = () => {
+                if (setupMode && root.classList.contains('open') && document.visibilityState === 'visible') {
+                    checkSetup(false);
+                }
+            };
+            document.addEventListener('visibilitychange', recheckSetup);
+            window.addEventListener('focus', recheckSetup);
+
+            function prepareChat() {
+                input.focus();
+                ensureWidgetSession(false).catch(() => {});
+                if (recaptchaEnabled) {
+                    if (recaptchaVersion === 'v2') {
+                        ensureV2CheckboxRendered().catch((err) => {
+                            showNotice((err && err.message) || 'Verification could not load.', 'warn');
+                        });
+                    } else {
+                        loadRecaptchaScript().catch(() => {});
+                    }
+                }
+            }
+
             function setOpen(open) {
                 if (!open && root.classList.contains('open')) {
                     resetChat();
@@ -1279,17 +1822,14 @@
                 toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
                 if (open) {
                     updatePanelBounds();
-                    input.focus();
-                    ensureWidgetSession(false).catch(() => {});
-                    if (recaptchaEnabled) {
-                        if (recaptchaVersion === 'v2') {
-                            ensureV2CheckboxRendered().catch((err) => {
-                                showNotice((err && err.message) || 'Verification could not load.', 'warn');
-                            });
-                        } else {
-                            loadRecaptchaScript().catch(() => {});
-                        }
+                    if (setupMode) {
+                        // No chat session or reCAPTCHA yet: the product may not even exist, and a failed
+                        // session request would count as suspicious activity.
+                        if (setupTitle) setupTitle.focus();
+                        checkSetup(false);
+                        return;
                     }
+                    prepareChat();
                 }
             }
             toggle.addEventListener('click', () => setOpen(!root.classList.contains('open')));
@@ -2094,7 +2634,7 @@
 
             form.addEventListener('submit', async e => {
                 e.preventDefault();
-                if (isSending) return;
+                if (isSending || setupMode) return;
                 const question = input.value.trim();
                 if (!question) return;
 
@@ -2197,6 +2737,11 @@
                     }
                 }
             });
+
+            const initialSetup = parseJsonSafe(root.dataset.setupGuide || '');
+            if (setupEl && initialSetup && Array.isArray(initialSetup.steps) && !initialSetup.ready) {
+                enterSetup(initialSetup);
+            }
         })();
     </script>
 @endif

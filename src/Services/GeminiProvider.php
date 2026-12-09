@@ -24,7 +24,28 @@ class GeminiProvider
 
     private const EXCLUDED_MODEL_PATTERN = '/(tts|image|live|transcribe|embedding|robotics|banana|computer|aqa|audio|veo|imagen|omni)/i';
 
+    public const IP_RESOLVE_DEFAULT = 'v6';
+
+    /** Values accepted for Guzzle's force_ip_resolve option. */
+    public const IP_RESOLVE_OPTIONS = ['v4', 'v6'];
+
     public function __construct(private ?Settings $settings = null) {}
+
+    /**
+     * IP version used for every Gemini request: the saved admin setting, else config, else v6.
+     * Anything other than v4 / v6 is ignored.
+     */
+    public function ipResolve(): string
+    {
+        foreach ([$this->getSetting('ip_resolve'), config('ai-support.ip_resolve')] as $candidate) {
+            $value = is_string($candidate) ? strtolower(trim($candidate)) : '';
+            if (in_array($value, self::IP_RESOLVE_OPTIONS, true)) {
+                return $value;
+            }
+        }
+
+        return self::IP_RESOLVE_DEFAULT;
+    }
 
     public function hasApiKey(): bool
     {
@@ -39,7 +60,11 @@ class GeminiProvider
                 try {
                     return trim(Crypt::decryptString($stored));
                 } catch (DecryptException) {
-                    return trim($stored);
+                    // Plain text saved before keys were encrypted is still accepted. Ciphertext that
+                    // cannot be read (for example after APP_KEY changed) is not a usable key.
+                    if (!self::looksEncrypted($stored)) {
+                        return trim($stored);
+                    }
                 }
             }
         } catch (Throwable) {
@@ -52,17 +77,50 @@ class GeminiProvider
     }
 
     /**
+     * Whether a usable API key is available, without exposing it:
+     * ok, missing, unreadable (saved key cannot be decrypted) or invalid (placeholder or malformed).
+     */
+    public function apiKeyStatus(): string
+    {
+        $key = $this->resolveApiKey();
+        if ($key === null) {
+            try {
+                $stored = $this->settingsStore()->get('api_key');
+            } catch (Throwable) {
+                $stored = null;
+            }
+
+            return is_string($stored) && self::looksEncrypted(trim($stored)) ? 'unreadable' : 'missing';
+        }
+
+        $placeholder = preg_match('/^(your[\s_-]|change[\s_-]?me|replace|insert|paste|xxx|<)/i', $key) === 1;
+
+        return !$placeholder && preg_match('/^\S{8,}$/', $key) === 1 ? 'ok' : 'invalid';
+    }
+
+    /**
+     * The model chat requests are tried with first: the saved setting, else config, else the first fallback.
+     * Empty only when none of them is set.
+     */
+    public function configuredModel(): string
+    {
+        return $this->resolveModels()[0] ?? '';
+    }
+
+    /**
      * Fetch chat-capable Gemini models available for the supplied or saved API key.
+     * $ipResolve lets the admin page test an unsaved v4 / v6 choice; null uses the configured value.
      *
      * @return list<array{id: string, name: string}>
      */
-    public function listModels(?string $apiKey = null): array
+    public function listModels(?string $apiKey = null, ?string $ipResolve = null): array
     {
         $key = is_string($apiKey) && trim($apiKey) !== '' ? trim($apiKey) : $this->resolveApiKey();
         if (!$key) {
             throw new RuntimeException('Gemini API key is not configured.');
         }
 
+        $ipResolve = in_array($ipResolve, self::IP_RESOLVE_OPTIONS, true) ? $ipResolve : $this->ipResolve();
         $baseUrl = rtrim(config('ai-support.gemini_endpoint'), '/');
         $models = [];
         $pageToken = null;
@@ -70,6 +128,7 @@ class GeminiProvider
         for ($page = 0; $page < 3; $page++) {
             try {
                 $response = Http::withHeaders(['x-goog-api-key' => $key])
+                    ->withOptions(['force_ip_resolve' => $ipResolve])
                     ->connectTimeout(8)
                     ->timeout(15)
                     ->acceptJson()
@@ -203,6 +262,14 @@ class GeminiProvider
         return $position >= 0 && $position < count($candidates) ? $position : null;
     }
 
+    private static function looksEncrypted(string $value): bool
+    {
+        $json = base64_decode($value, true);
+        $payload = $json === false ? null : json_decode($json, true);
+
+        return is_array($payload) && isset($payload['iv'], $payload['value'], $payload['mac']);
+    }
+
     private function settingsStore(): Settings
     {
         return $this->settings ?? app(Settings::class);
@@ -307,6 +374,7 @@ class GeminiProvider
 
         try {
             return Http::withHeaders(['x-goog-api-key' => $key])
+                ->withOptions(['force_ip_resolve' => $this->ipResolve()])
                 ->connectTimeout(min(10, $timeout))
                 ->timeout($timeout)
                 ->acceptJson()
