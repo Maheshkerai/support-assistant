@@ -42,18 +42,79 @@
                 align-items: flex-end
             }
 
-            #mk-ai-support[data-pos-ready="1"] {
+            #mk-ai-support[data-pos-ready="1"]:not([data-manual-position="1"]) {
                 transition: bottom .2s ease, left .2s ease, right .2s ease
             }
 
-            #mk-ai-support[data-position="bottom-left"]:not([data-resolved-side="right"]),
-            #mk-ai-support[data-resolved-side="left"] {
+            #mk-ai-support[data-manual-position="1"] {
+                transition: none
+            }
+
+            #mk-ai-support[data-manual-position="1"][data-h-side="left"] {
+                left: clamp(calc(var(--mk-drag-pad, 12px) + env(safe-area-inset-left, 0px)), var(--mk-pos-x, 22px), calc(100vw - var(--mk-toggle-w, 52px) - var(--mk-drag-pad, 12px) - env(safe-area-inset-right, 0px)));
+                right: auto;
+                align-items: flex-start
+            }
+
+            #mk-ai-support[data-manual-position="1"][data-h-side="right"] {
+                right: clamp(calc(var(--mk-drag-pad, 12px) + env(safe-area-inset-right, 0px)), var(--mk-pos-x, 22px), calc(100vw - var(--mk-toggle-w, 52px) - var(--mk-drag-pad, 12px) - env(safe-area-inset-left, 0px)));
+                left: auto;
+                align-items: flex-end
+            }
+
+            #mk-ai-support[data-manual-position="1"][data-v-side="bottom"] {
+                bottom: clamp(calc(var(--mk-drag-pad, 12px) + env(safe-area-inset-bottom, 0px)), var(--mk-pos-y, 22px), calc(100vh - var(--mk-toggle-h, 52px) - var(--mk-drag-pad, 12px) - env(safe-area-inset-top, 0px)));
+                bottom: clamp(calc(var(--mk-drag-pad, 12px) + env(safe-area-inset-bottom, 0px)), var(--mk-pos-y, 22px), calc(100dvh - var(--mk-toggle-h, 52px) - var(--mk-drag-pad, 12px) - env(safe-area-inset-top, 0px)));
+                top: auto;
+                flex-direction: column
+            }
+
+            #mk-ai-support[data-manual-position="1"][data-v-side="top"] {
+                top: clamp(calc(var(--mk-drag-pad, 12px) + env(safe-area-inset-top, 0px)), var(--mk-pos-y, 22px), calc(100vh - var(--mk-toggle-h, 52px) - var(--mk-drag-pad, 12px) - env(safe-area-inset-bottom, 0px)));
+                top: clamp(calc(var(--mk-drag-pad, 12px) + env(safe-area-inset-top, 0px)), var(--mk-pos-y, 22px), calc(100dvh - var(--mk-toggle-h, 52px) - var(--mk-drag-pad, 12px) - env(safe-area-inset-bottom, 0px)));
+                bottom: auto;
+                flex-direction: column-reverse
+            }
+
+            #mk-ai-support[data-manual-position="1"][data-v-side="top"] .mk-panel {
+                margin-top: 10px;
+                margin-bottom: 0
+            }
+
+            #mk-ai-support[data-manual-position="1"][data-panel-fit="viewport"] .mk-panel {
+                position: fixed;
+                left: 14px;
+                right: 14px;
+                width: auto;
+                max-width: none;
+                margin: 0
+            }
+
+            #mk-ai-support[data-manual-position="1"][data-panel-fit="viewport"][data-v-side="bottom"] .mk-panel {
+                bottom: var(--mk-panel-anchor-offset, 74px);
+                top: auto
+            }
+
+            #mk-ai-support[data-manual-position="1"][data-panel-fit="viewport"][data-v-side="top"] .mk-panel {
+                top: var(--mk-panel-anchor-offset, 74px);
+                bottom: auto
+            }
+
+            #mk-ai-support[data-dragging="1"] {
+                transition: none !important;
+                will-change: transform;
+                z-index: 2147483000
+            }
+
+            #mk-ai-support[data-position="bottom-left"]:not([data-resolved-side="right"]):not([data-manual-position="1"]),
+            #mk-ai-support[data-resolved-side="left"]:not([data-manual-position="1"]) {
                 right: auto;
                 left: calc(var(--mk-pos-inline) + env(safe-area-inset-left, 0px));
                 align-items: flex-start
             }
 
             #mk-ai-support .mk-toggle {
+                position: relative;
                 background: var(--mk-ai-color);
                 color: var(--mk-on-brand, #fff);
                 border: 1px solid var(--mk-toggle-ring);
@@ -68,7 +129,65 @@
                 cursor: pointer;
                 box-shadow: var(--mk-toggle-shadow);
                 font: inherit;
-                font-weight: 600
+                font-weight: 600;
+                touch-action: none;
+                -webkit-user-select: none;
+                user-select: none;
+                -webkit-touch-callout: none;
+                -webkit-tap-highlight-color: transparent;
+                transition: transform .18s cubic-bezier(.22, 1, .36, 1), box-shadow .18s ease
+            }
+
+            #mk-ai-support .mk-toggle::after {
+                content: "";
+                position: absolute;
+                inset: -5px;
+                border-radius: inherit;
+                border: 2px solid var(--mk-ai-color);
+                opacity: 0;
+                transform: scale(.88);
+                pointer-events: none;
+                transition: opacity .2s ease, transform .2s cubic-bezier(.22, 1, .36, 1), box-shadow .2s ease
+            }
+
+            @media (hover: hover) {
+                #mk-ai-support:not([data-dragging="1"]):not([data-hold-pending="1"]) .mk-toggle:hover {
+                    transform: scale(1.03);
+                    box-shadow: 0 10px 24px rgba(0, 0, 0, .2), 0 3px 8px rgba(0, 0, 0, .12)
+                }
+            }
+
+            #mk-ai-support[data-hold-pending="1"] .mk-toggle {
+                transform: scale(.94);
+                transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .2s ease
+            }
+
+            #mk-ai-support[data-hold-pending="1"] .mk-toggle::after {
+                opacity: .8;
+                transform: scale(1);
+                transition: opacity .35s ease, transform .35s cubic-bezier(.2, .8, .2, 1)
+            }
+
+            #mk-ai-support[data-dragging="1"] .mk-toggle {
+                cursor: grabbing;
+                transform: scale(1.08);
+                box-shadow: 0 16px 34px rgba(0, 0, 0, .28), 0 6px 14px rgba(0, 0, 0, .16);
+                transition: transform .18s cubic-bezier(.22, 1, .36, 1), box-shadow .18s ease
+            }
+
+            #mk-ai-support[data-dragging="1"] .mk-toggle::after {
+                opacity: .95;
+                transform: scale(1.06);
+                box-shadow: 0 0 0 4px rgba(37, 99, 235, .18);
+                box-shadow: 0 0 0 4px color-mix(in srgb, var(--mk-ai-color) 24%, transparent)
+            }
+
+            #mk-ai-support[data-drag-settling="1"] .mk-toggle {
+                transition: transform .24s cubic-bezier(.22, 1, .36, 1), box-shadow .24s ease
+            }
+
+            #mk-ai-support .mk-toggle-label {
+                pointer-events: none
             }
 
             #mk-ai-support .mk-toggle-icon {
@@ -814,6 +933,12 @@
                     box-shadow: none
                 }
 
+                #mk-ai-support[data-dragging="1"] .mk-toggle::after,
+                #mk-ai-support[data-hold-pending="1"] .mk-toggle::after {
+                    border-color: Highlight;
+                    box-shadow: none
+                }
+
                 #mk-ai-support .mk-head {
                     border-bottom: 1px solid CanvasText
                 }
@@ -844,6 +969,8 @@
 
                 #mk-ai-support,
                 #mk-ai-support .mk-panel,
+                #mk-ai-support .mk-toggle,
+                #mk-ai-support .mk-toggle::after,
                 #mk-ai-support .mk-copy-btn,
                 #mk-ai-support .mk-copy-state,
                 #mk-ai-support .mk-msg a.mk-link-btn {
@@ -863,6 +990,14 @@
                 #mk-ai-support.expanded .mk-panel {
                     width: calc(100vw - 20px);
                     height: min(75dvh, var(--mk-panel-max-h))
+                }
+
+                #mk-ai-support[data-manual-position="1"][data-panel-fit="viewport"] .mk-panel,
+                #mk-ai-support[data-manual-position="1"][data-panel-fit="viewport"].expanded .mk-panel {
+                    left: 10px;
+                    right: 10px;
+                    width: auto;
+                    max-width: none
                 }
 
                 #mk-ai-support input {
@@ -1224,8 +1359,8 @@
             <form><input maxlength="{{ (int) config('ai-support.chat.max_message_length', 2000) }}"
                     placeholder="Type your question..." aria-label="Type your question" required><button
                     type="submit">Send</button></form>
-        </div><button type="button" class="mk-toggle"
-            aria-expanded="false"@if (!$launcherShowLabel) aria-label="{{ $launcherAriaLabel }}" @endif>
+        </div><button type="button" class="mk-toggle" draggable="false"
+            aria-expanded="false" aria-description="Press and hold to drag and reposition, or press Alt with arrow keys."@if (!$launcherShowLabel) aria-label="{{ $launcherAriaLabel }}" @endif>
             <svg class="mk-toggle-icon" aria-hidden="true">
                 <use href="#mk-ai-support-icon" />
             </svg>
@@ -1233,6 +1368,7 @@
                 <span class="mk-toggle-label">{{ $title }}</span>
             @endif
         </button>
+        <span class="mk-sr-only mk-pos-live" aria-live="polite"></span>
     </div>
     <script>
         (function() {
@@ -1832,7 +1968,15 @@
                     prepareChat();
                 }
             }
-            toggle.addEventListener('click', () => setOpen(!root.classList.contains('open')));
+            toggle.addEventListener('click', () => {
+                if (suppressNextClick) {
+                    clearTimeout(suppressClickTimer);
+                    suppressClickTimer = 0;
+                    suppressNextClick = false;
+                    return;
+                }
+                setOpen(!root.classList.contains('open'));
+            });
             close.addEventListener('click', () => setOpen(false));
             resize.addEventListener('click', () => {
                 const expanded = root.classList.toggle('expanded');
@@ -1841,11 +1985,413 @@
                 updatePanelBounds();
             });
 
+            // --- Positioning: default automatic positioning + manual long-press-and-drag with persistence ---
+            const LONG_PRESS_MS = 350;
+            const CANCEL_MOVE_PX = 8;
+            const COMMIT_MOVE_PX = 6;
+            const productKey = (root.dataset.product || 'default').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+            const POS_STORAGE_KEY = 'mk_ai_support_pos_v1:' + productKey;
+            const posLiveEl = root.querySelector('.mk-pos-live');
+
             let currentBottom = 22,
                 currentEdge = 22,
                 currentTopSafe = 16,
                 repositionRaf = 0,
-                repositionTimer = 0;
+                repositionTimer = 0,
+                isManualPosition = false,
+                savedPos = null,
+                liveAnnounceTimer = 0,
+                holdTimer = 0,
+                activePointerId = null,
+                dragPhase = 'idle',
+                startPointerX = 0,
+                startPointerY = 0,
+                startToggleRect = null,
+                currentDeltaX = 0,
+                currentDeltaY = 0,
+                hasMovedDuringDrag = false,
+                suppressNextClick = false,
+                suppressClickTimer = 0,
+                suppressContextMenu = false,
+                suppressContextTimer = 0,
+                settleTimer = 0,
+                resizeRaf = 0;
+
+            function announcePosition(message) {
+                if (!posLiveEl) return;
+                clearTimeout(liveAnnounceTimer);
+                posLiveEl.textContent = '';
+                requestAnimationFrame(() => {
+                    posLiveEl.textContent = message;
+                });
+                liveAnnounceTimer = setTimeout(() => {
+                    posLiveEl.textContent = '';
+                }, 1200);
+            }
+
+            function getViewportSize() {
+                const vw = document.documentElement.clientWidth || window.innerWidth || 1280;
+                const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+                return { vw, vh };
+            }
+
+            function getDragPadding(vw) {
+                return vw <= 480 ? 10 : 12;
+            }
+
+            function measureToggleSize() {
+                const tr = toggle.getBoundingClientRect();
+                const tw = Math.max(44, Math.ceil(tr.width) || (root.dataset.launcher === 'icon' ? 52 : 104));
+                const th = Math.max(44, Math.ceil(tr.height) || (root.dataset.launcher === 'icon' ? 52 : 44));
+                return { tw, th, rect: tr };
+            }
+
+            function clampToggleCoords(left, top, tw, th, vw, vh) {
+                const pad = getDragPadding(vw);
+                const maxLeft = Math.max(pad, vw - tw - pad);
+                const maxTop = Math.max(pad, vh - th - pad);
+                return {
+                    left: Math.round(Math.max(pad, Math.min(left, maxLeft))),
+                    top: Math.round(Math.max(pad, Math.min(top, maxTop))),
+                    pad,
+                };
+            }
+
+            function computePosState(left, top, tw, th, vw, vh) {
+                const clamped = clampToggleCoords(left, top, tw, th, vw, vh);
+                const centerX = clamped.left + tw / 2;
+                const centerY = clamped.top + th / 2;
+                const hSide = centerX < vw / 2 ? 'left' : 'right';
+                const vSide = centerY < vh / 2 ? 'top' : 'bottom';
+                const offsetX = hSide === 'left'
+                    ? clamped.left
+                    : Math.max(clamped.pad, Math.round(vw - (clamped.left + tw)));
+                const offsetY = vSide === 'top'
+                    ? clamped.top
+                    : Math.max(clamped.pad, Math.round(vh - (clamped.top + th)));
+                const availX = Math.max(1, vw - tw);
+                const availY = Math.max(1, vh - th);
+                return {
+                    v: 1,
+                    manual: true,
+                    hSide,
+                    vSide,
+                    offsetX,
+                    offsetY,
+                    ratioX: Number((offsetX / availX).toFixed(4)),
+                    ratioY: Number((offsetY / availY).toFixed(4)),
+                    refW: vw,
+                    refH: vh,
+                };
+            }
+
+            function loadManualPosition() {
+                try {
+                    const raw = window.localStorage.getItem(POS_STORAGE_KEY);
+                    if (!raw) return null;
+                    const parsed = JSON.parse(raw);
+                    if (!parsed || parsed.v !== 1 || parsed.manual !== true) return null;
+                    if (parsed.hSide !== 'left' && parsed.hSide !== 'right') return null;
+                    if (parsed.vSide !== 'top' && parsed.vSide !== 'bottom') return null;
+                    const offsetX = Number(parsed.offsetX);
+                    const offsetY = Number(parsed.offsetY);
+                    const ratioX = Number(parsed.ratioX);
+                    const ratioY = Number(parsed.ratioY);
+                    if (!Number.isFinite(offsetX) || !Number.isFinite(offsetY) || offsetX < 0 || offsetY < 0) {
+                        return null;
+                    }
+                    return {
+                        v: 1,
+                        manual: true,
+                        hSide: parsed.hSide,
+                        vSide: parsed.vSide,
+                        offsetX,
+                        offsetY,
+                        ratioX: Number.isFinite(ratioX) ? Math.max(0, Math.min(1, ratioX)) : 0,
+                        ratioY: Number.isFinite(ratioY) ? Math.max(0, Math.min(1, ratioY)) : 0,
+                        refW: Number.isFinite(Number(parsed.refW)) ? Number(parsed.refW) : 0,
+                        refH: Number.isFinite(Number(parsed.refH)) ? Number(parsed.refH) : 0,
+                    };
+                } catch {
+                    return null;
+                }
+            }
+
+            function saveManualPosition(pos) {
+                try {
+                    window.localStorage.setItem(POS_STORAGE_KEY, JSON.stringify(pos));
+                } catch {
+                    // Storage unavailable or full; keep manual position for this page session.
+                }
+            }
+
+            function clearManualPosition() {
+                try {
+                    window.localStorage.removeItem(POS_STORAGE_KEY);
+                } catch {
+                    // Ignore storage errors.
+                }
+                isManualPosition = false;
+                savedPos = null;
+                root.removeAttribute('data-manual-position');
+                root.removeAttribute('data-h-side');
+                root.removeAttribute('data-v-side');
+                root.removeAttribute('data-panel-fit');
+                root.style.removeProperty('--mk-drag-pad');
+                root.style.removeProperty('--mk-toggle-w');
+                root.style.removeProperty('--mk-toggle-h');
+                root.style.removeProperty('--mk-pos-x');
+                root.style.removeProperty('--mk-pos-y');
+                root.style.removeProperty('--mk-panel-anchor-offset');
+            }
+
+            function resolveManualOffsets(pos, tw, th, vw, vh) {
+                const pad = getDragPadding(vw);
+                const maxOffsetX = Math.max(pad, vw - tw - pad);
+                const maxOffsetY = Math.max(pad, vh - th - pad);
+                const EDGE_SNAP = 140;
+
+                let x = pos.offsetX;
+                if (pos.refW && Math.abs(vw - pos.refW) > 1 && pos.offsetX > EDGE_SNAP) {
+                    x = Math.round(pos.ratioX * Math.max(0, vw - tw));
+                }
+                let y = pos.offsetY;
+                if (pos.refH && Math.abs(vh - pos.refH) > 1 && pos.offsetY > EDGE_SNAP) {
+                    y = Math.round(pos.ratioY * Math.max(0, vh - th));
+                }
+
+                x = Math.round(Math.max(pad, Math.min(x, maxOffsetX)));
+                y = Math.round(Math.max(pad, Math.min(y, maxOffsetY)));
+                return { x, y, pad };
+            }
+
+            function applyManualPosition(pos, options = {}) {
+                if (!pos) return;
+                const { vw, vh } = getViewportSize();
+                const { tw, th } = measureToggleSize();
+                const { x, y, pad } = resolveManualOffsets(pos, tw, th, vw, vh);
+
+                isManualPosition = true;
+                savedPos = pos;
+                cancelAnimationFrame(repositionRaf);
+                clearTimeout(repositionTimer);
+
+                root.setAttribute('data-manual-position', '1');
+                root.setAttribute('data-h-side', pos.hSide);
+                root.setAttribute('data-v-side', pos.vSide);
+                root.setAttribute('data-resolved-side', pos.hSide);
+                root.style.setProperty('--mk-drag-pad', pad + 'px');
+                root.style.setProperty('--mk-toggle-w', tw + 'px');
+                root.style.setProperty('--mk-toggle-h', th + 'px');
+                root.style.setProperty('--mk-pos-x', x + 'px');
+                root.style.setProperty('--mk-pos-y', y + 'px');
+                root.style.setProperty('--mk-pos-bottom', (pos.vSide === 'bottom' ? y : Math.max(pad, vh - y - th)) + 'px');
+                root.style.setProperty('--mk-pos-inline', x + 'px');
+
+                currentEdge = x;
+                currentBottom = pos.vSide === 'bottom' ? y : Math.max(pad, vh - y - th);
+
+                if (options.persist) {
+                    saveManualPosition(pos);
+                }
+                updatePanelBounds();
+            }
+
+            function clearHoldTimer() {
+                if (holdTimer) {
+                    clearTimeout(holdTimer);
+                    holdTimer = 0;
+                }
+            }
+
+            function triggerSettleAnimation() {
+                clearTimeout(settleTimer);
+                root.setAttribute('data-drag-settling', '1');
+                settleTimer = setTimeout(() => {
+                    root.removeAttribute('data-drag-settling');
+                }, 260);
+            }
+
+            function armContextSuppression() {
+                suppressContextMenu = true;
+                clearTimeout(suppressContextTimer);
+                suppressContextTimer = setTimeout(() => {
+                    suppressContextMenu = false;
+                }, 400);
+            }
+
+            function releaseCaptureSafe(pointerId) {
+                if (pointerId === null || typeof toggle.hasPointerCapture !== 'function') return;
+                try {
+                    if (toggle.hasPointerCapture(pointerId)) {
+                        toggle.releasePointerCapture(pointerId);
+                    }
+                } catch {}
+            }
+
+            function activateDrag() {
+                holdTimer = 0;
+                if (activePointerId === null || !startToggleRect) return;
+                dragPhase = 'dragging';
+                hasMovedDuringDrag = false;
+                currentDeltaX = 0;
+                currentDeltaY = 0;
+                root.removeAttribute('data-hold-pending');
+                root.setAttribute('data-dragging', '1');
+                armContextSuppression();
+                if (navigator.vibrate) {
+                    try { navigator.vibrate(20); } catch {}
+                }
+            }
+
+            function updateDragTransform(clientX, clientY) {
+                if (!startToggleRect) return;
+                const { vw, vh } = getViewportSize();
+                const rawLeft = startToggleRect.left + (clientX - startPointerX);
+                const rawTop = startToggleRect.top + (clientY - startPointerY);
+                const clamped = clampToggleCoords(rawLeft, rawTop, startToggleRect.width, startToggleRect.height, vw, vh);
+                currentDeltaX = clamped.left - startToggleRect.left;
+                currentDeltaY = clamped.top - startToggleRect.top;
+                if (Math.hypot(currentDeltaX, currentDeltaY) >= COMMIT_MOVE_PX) {
+                    hasMovedDuringDrag = true;
+                }
+                root.style.transform = 'translate3d(' + currentDeltaX + 'px, ' + currentDeltaY + 'px, 0)';
+            }
+
+            function finishDrag(shouldCommit) {
+                const pid = activePointerId;
+                const wasDragging = dragPhase === 'dragging';
+                const moved = hasMovedDuringDrag;
+                const rect = startToggleRect;
+                const dx = currentDeltaX;
+                const dy = currentDeltaY;
+
+                clearHoldTimer();
+                activePointerId = null;
+                dragPhase = 'idle';
+                startToggleRect = null;
+                currentDeltaX = 0;
+                currentDeltaY = 0;
+                hasMovedDuringDrag = false;
+                root.removeAttribute('data-hold-pending');
+                releaseCaptureSafe(pid);
+
+                if (!wasDragging) return;
+
+                suppressNextClick = true;
+                clearTimeout(suppressClickTimer);
+                suppressClickTimer = setTimeout(() => {
+                    suppressNextClick = false;
+                    suppressClickTimer = 0;
+                }, 350);
+                armContextSuppression();
+                root.style.transform = '';
+                root.removeAttribute('data-dragging');
+                triggerSettleAnimation();
+
+                if (shouldCommit && moved && rect) {
+                    const { vw, vh } = getViewportSize();
+                    const finalLeft = rect.left + dx;
+                    const finalTop = rect.top + dy;
+                    const nextPos = computePosState(finalLeft, finalTop, rect.width, rect.height, vw, vh);
+                    applyManualPosition(nextPos, { persist: true });
+                    announcePosition('Support assistant moved to ' + nextPos.vSide + ' ' + nextPos.hSide + '.');
+                }
+            }
+
+            toggle.addEventListener('pointerdown', (event) => {
+                if (event.pointerType === 'mouse' && event.button !== 0) return;
+                if (activePointerId !== null) return;
+                clearTimeout(suppressClickTimer);
+                suppressClickTimer = 0;
+                suppressNextClick = false;
+                activePointerId = event.pointerId;
+                dragPhase = 'holding';
+                startPointerX = event.clientX;
+                startPointerY = event.clientY;
+                startToggleRect = toggle.getBoundingClientRect();
+                currentDeltaX = 0;
+                currentDeltaY = 0;
+                hasMovedDuringDrag = false;
+                root.setAttribute('data-hold-pending', '1');
+                try { toggle.setPointerCapture(event.pointerId); } catch {}
+                clearHoldTimer();
+                holdTimer = setTimeout(activateDrag, LONG_PRESS_MS);
+            });
+
+            toggle.addEventListener('pointermove', (event) => {
+                if (event.pointerId !== activePointerId) return;
+                if (dragPhase === 'holding') {
+                    const dist = Math.hypot(event.clientX - startPointerX, event.clientY - startPointerY);
+                    if (dist > CANCEL_MOVE_PX) {
+                        finishDrag(false);
+                    }
+                    return;
+                }
+                if (dragPhase === 'dragging') {
+                    event.preventDefault();
+                    updateDragTransform(event.clientX, event.clientY);
+                }
+            });
+
+            toggle.addEventListener('pointerup', (event) => {
+                if (event.pointerId !== activePointerId) return;
+                finishDrag(true);
+            });
+
+            toggle.addEventListener('pointercancel', (event) => {
+                if (event.pointerId !== activePointerId) return;
+                finishDrag(false);
+            });
+
+            toggle.addEventListener('lostpointercapture', (event) => {
+                if (event.pointerId !== activePointerId) return;
+                finishDrag(false);
+            });
+
+            toggle.addEventListener('contextmenu', (event) => {
+                if (suppressContextMenu || dragPhase !== 'idle') {
+                    event.preventDefault();
+                }
+            });
+
+            toggle.addEventListener('dragstart', (event) => {
+                event.preventDefault();
+            });
+
+            // Keyboard repositioning: Alt + Arrow keys (Shift for larger step), Alt + Home to reset.
+            toggle.addEventListener('keydown', (event) => {
+                if (!event.altKey || event.ctrlKey || event.metaKey) return;
+                if (event.key === 'Home') {
+                    if (!isManualPosition) return;
+                    event.preventDefault();
+                    clearManualPosition();
+                    if (root.dataset.autoPosition !== '0') {
+                        reposition();
+                    }
+                    announcePosition('Support assistant reset to automatic position.');
+                    return;
+                }
+                const directions = {
+                    ArrowLeft: [-1, 0, 'left'],
+                    ArrowRight: [1, 0, 'right'],
+                    ArrowUp: [0, -1, 'up'],
+                    ArrowDown: [0, 1, 'down'],
+                };
+                const dir = directions[event.key];
+                if (!dir) return;
+                event.preventDefault();
+                const step = event.shiftKey ? 60 : 24;
+                const { vw, vh } = getViewportSize();
+                const { tw, th, rect } = measureToggleSize();
+                const nextPos = computePosState(rect.left + dir[0] * step, rect.top + dir[1] * step, tw, th, vw, vh);
+                applyManualPosition(nextPos, { persist: true });
+                announcePosition('Support assistant moved ' + dir[2] + '.');
+            });
+
+            window.addEventListener('blur', () => {
+                if (activePointerId !== null) finishDrag(false);
+            });
 
             function getFixedOrStickyContainer(el, rect, vh) {
                 let node = el;
@@ -1932,10 +2478,45 @@
             }
 
             function updatePanelBounds() {
-                const vh = window.innerHeight || document.documentElement.clientHeight || 800;
-                const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
-                const tr = toggle.getBoundingClientRect();
-                const th = Math.max(44, Math.ceil(tr.height) || 44);
+                const { vw, vh } = getViewportSize();
+                const { tw, th, rect: tr } = measureToggleSize();
+                const pad = getDragPadding(vw);
+
+                if (isManualPosition && savedPos) {
+                    const isTop = savedPos.vSide === 'top';
+                    const isLeft = savedPos.hSide === 'left';
+                    const toggleTop = Number.isFinite(tr.top) ? tr.top : (isTop ? currentBottom : vh - currentBottom - th);
+                    const toggleBottom = toggleTop + th;
+                    const toggleLeft = Number.isFinite(tr.left) ? tr.left : (isLeft ? currentEdge : vw - currentEdge - tw);
+                    const toggleRight = toggleLeft + tw;
+
+                    const spaceVertical = isTop ? (vh - toggleBottom - 10 - pad) : (toggleTop - 10 - pad);
+                    const spaceHorizontal = isLeft ? (vw - toggleLeft - pad) : (toggleRight - pad);
+
+                    // Keep the panel readable inside the viewport on narrow screens or near center.
+                    if (vw <= 520 || spaceHorizontal < 300) {
+                        root.setAttribute('data-panel-fit', 'viewport');
+                        const panelMargin = vw <= 480 ? 10 : 14;
+                        const panelAnchorOffset = isTop
+                            ? Math.max(panelMargin, Math.round(toggleBottom + 10))
+                            : Math.max(panelMargin, Math.round(vh - toggleTop + 10));
+                        const maxH = Math.max(180, Math.floor(vh - panelAnchorOffset - panelMargin));
+                        root.style.setProperty('--mk-panel-anchor-offset', panelAnchorOffset + 'px');
+                        root.style.setProperty('--mk-panel-max-h', maxH + 'px');
+                        root.style.setProperty('--mk-panel-max-w', Math.max(240, vw - panelMargin * 2) + 'px');
+                    } else {
+                        root.removeAttribute('data-panel-fit');
+                        root.style.removeProperty('--mk-panel-anchor-offset');
+                        const maxH = Math.max(220, Math.floor(spaceVertical));
+                        const maxW = Math.max(280, Math.floor(spaceHorizontal));
+                        root.style.setProperty('--mk-panel-max-h', maxH + 'px');
+                        root.style.setProperty('--mk-panel-max-w', maxW + 'px');
+                    }
+                    return;
+                }
+
+                root.removeAttribute('data-panel-fit');
+                root.style.removeProperty('--mk-panel-anchor-offset');
                 const maxH = Math.max(220, Math.floor(vh - currentBottom - th - 16 - currentTopSafe));
                 const maxW = Math.max(260, Math.floor(vw - currentEdge - (vw <= 480 ? 20 : 22)));
                 root.style.setProperty('--mk-panel-max-h', maxH + 'px');
@@ -1943,7 +2524,7 @@
             }
 
             function reposition() {
-                if (root.dataset.autoPosition === '0') return;
+                if (isManualPosition || root.dataset.autoPosition === '0') return;
                 const vw = window.innerWidth || document.documentElement.clientWidth;
                 const vh = window.innerHeight || document.documentElement.clientHeight;
                 if (!vw || !vh) return;
@@ -2079,7 +2660,7 @@
             }
 
             function scheduleReposition(delay = 0) {
-                if (root.classList.contains('open')) return;
+                if (isManualPosition || root.dataset.autoPosition === '0' || root.classList.contains('open')) return;
                 if (delay > 0) {
                     clearTimeout(repositionTimer);
                     repositionTimer = setTimeout(() => scheduleReposition(0), delay);
@@ -2089,20 +2670,48 @@
                 repositionRaf = requestAnimationFrame(reposition);
             }
 
-            reposition();
-            requestAnimationFrame(() => {
+            function handleViewportChange() {
+                cancelAnimationFrame(resizeRaf);
+                resizeRaf = requestAnimationFrame(() => {
+                    if (dragPhase === 'dragging') return;
+                    if (isManualPosition && savedPos) {
+                        applyManualPosition(savedPos, { persist: false });
+                    } else if (root.classList.contains('open')) {
+                        updatePanelBounds();
+                    } else {
+                        scheduleReposition(0);
+                    }
+                });
+            }
+
+            const restoredPos = loadManualPosition();
+            if (restoredPos) {
+                applyManualPosition(restoredPos, { persist: false });
+            } else {
                 reposition();
+            }
+            requestAnimationFrame(() => {
+                if (isManualPosition && savedPos) {
+                    applyManualPosition(savedPos, { persist: false });
+                } else {
+                    reposition();
+                }
                 root.setAttribute('data-pos-ready', '1');
             });
-            window.addEventListener('load', () => scheduleReposition(0), {
+            window.addEventListener('load', () => {
+                if (isManualPosition && savedPos) {
+                    applyManualPosition(savedPos, { persist: false });
+                } else {
+                    scheduleReposition(0);
+                }
+            }, {
                 once: true
             });
-            window.addEventListener('resize', () => {
-                if (root.classList.contains('open')) updatePanelBounds();
-                else scheduleReposition(0);
-            });
+            window.addEventListener('resize', handleViewportChange);
+            window.addEventListener('orientationchange', handleViewportChange);
             if (typeof MutationObserver !== 'undefined' && document.body) {
                 const observer = new MutationObserver((mutations) => {
+                    if (isManualPosition || root.dataset.autoPosition === '0') return;
                     for (const m of mutations) {
                         if (m.target && m.target !== root && !root.contains(m.target)) {
                             scheduleReposition(120);
