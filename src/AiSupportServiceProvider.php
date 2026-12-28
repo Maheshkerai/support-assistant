@@ -103,11 +103,32 @@ class AiSupportServiceProvider extends ServiceProvider
 
         Blade::component('ai-support::widget', \MaheshKerai\SupportAssistant\View\Components\Widget::class);
 
+        $this->registerSettingsCacheLifecycleHooks();
+
         $this->commands([SyncDocumentationCommand::class, IndexAnswersCommand::class]);
 
         if ($this->app->runningInConsole()) {
             $this->publishes([__DIR__ . '/../config/ai-support.php' => config_path('ai-support.php')], 'ai-support-config');
             $this->publishes([__DIR__ . '/../resources/views' => resource_path('views/vendor/ai-support')], 'ai-support-views');
         }
+    }
+
+    private function registerSettingsCacheLifecycleHooks(): void
+    {
+        $clearMemoized = function (): void {
+            if ($this->app->resolved(Services\Settings::class)) {
+                $this->app->make(Services\Settings::class)->clearMemoized();
+            }
+        };
+
+        $events = $this->app['events'];
+        $events->listen('Illuminate\Queue\Events\JobProcessing', $clearMemoized);
+        $events->listen('Illuminate\Queue\Events\JobProcessed', $clearMemoized);
+        $events->listen('Illuminate\Queue\Events\JobFailed', $clearMemoized);
+        $events->listen('Laravel\Octane\Events\RequestReceived', $clearMemoized);
+        $events->listen('Laravel\Octane\Events\TaskReceived', $clearMemoized);
+        $events->listen('Laravel\Octane\Events\TickReceived', $clearMemoized);
+
+        $this->app->terminating($clearMemoized);
     }
 }

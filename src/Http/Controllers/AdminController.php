@@ -148,10 +148,13 @@ class AdminController extends Controller
         }
 
         $enabled = $request->boolean('enabled');
-        $settings->put('enabled', $enabled);
-        $settings->put('widget_enabled', $enabled && $request->boolean('widget_enabled'));
-        $settings->put('api_enabled', $enabled && $request->boolean('api_enabled'));
-        $settings->put('widget_show_label', $request->boolean('widget_show_label'));
+        $updates = [
+            'enabled' => $enabled,
+            'widget_enabled' => $enabled && $request->boolean('widget_enabled'),
+            'api_enabled' => $enabled && $request->boolean('api_enabled'),
+            'widget_show_label' => $request->boolean('widget_show_label'),
+        ];
+        $deletes = [];
 
         foreach (
             [
@@ -164,12 +167,12 @@ class AdminController extends Controller
                 'fallback_message',
             ] as $key
         ) {
-            $settings->put($key, $data[$key]);
+            $updates[$key] = $data[$key];
         }
 
-        $settings->put('widget_template', WidgetTemplates::resolve($data['widget_template'] ?? $settings->get('widget_template')));
-        $settings->put('rate_limit_per_minute', (int) $data['rate_limit_per_minute']);
-        $settings->put('max_output_tokens', (int) $data['max_output_tokens']);
+        $updates['widget_template'] = WidgetTemplates::resolve($data['widget_template'] ?? $settings->get('widget_template'));
+        $updates['rate_limit_per_minute'] = (int) $data['rate_limit_per_minute'];
+        $updates['max_output_tokens'] = (int) $data['max_output_tokens'];
 
         foreach (
             [
@@ -181,51 +184,53 @@ class AdminController extends Controller
             ] as $intKey
         ) {
             if (array_key_exists($intKey, $data) && $data[$intKey] !== null) {
-                $settings->put($intKey, (int) $data[$intKey]);
+                $updates[$intKey] = (int) $data[$intKey];
             }
         }
 
-        $settings->put('recaptcha_enabled', $recaptchaEnabled);
+        $updates['recaptcha_enabled'] = $recaptchaEnabled;
         if (array_key_exists('recaptcha_version', $data) && $data['recaptcha_version'] !== null) {
-            $settings->put('recaptcha_version', $data['recaptcha_version']);
+            $updates['recaptcha_version'] = $data['recaptcha_version'];
         }
         if ($request->has('recaptcha_site_key')) {
-            $settings->put('recaptcha_site_key', $recaptchaSiteKey);
+            $updates['recaptcha_site_key'] = $recaptchaSiteKey;
         }
         if (array_key_exists('recaptcha_min_score', $data) && $data['recaptcha_min_score'] !== null) {
-            $settings->put('recaptcha_min_score', round(max(0.1, min(0.9, (float) $data['recaptcha_min_score'])), 2));
+            $updates['recaptcha_min_score'] = round(max(0.1, min(0.9, (float) $data['recaptcha_min_score'])), 2);
         }
         if ($request->has('recaptcha_skip_authenticated')) {
-            $settings->put('recaptcha_skip_authenticated', $request->boolean('recaptcha_skip_authenticated'));
+            $updates['recaptcha_skip_authenticated'] = $request->boolean('recaptcha_skip_authenticated');
         }
 
         if ($recaptchaSecretInput !== '') {
-            $settings->put('recaptcha_secret_key', Crypt::encryptString($recaptchaSecretInput));
+            $updates['recaptcha_secret_key'] = Crypt::encryptString($recaptchaSecretInput);
         } elseif ($clearRecaptchaSecret) {
-            $settings->forget('recaptcha_secret_key');
+            $deletes[] = 'recaptcha_secret_key';
         }
 
         if ($normalizedOrigins !== null) {
-            $settings->put('allowed_origins', $normalizedOrigins);
+            $updates['allowed_origins'] = $normalizedOrigins;
         }
 
         // Optional so forms from older published views, which lack the field, keep working.
         if (!empty($data['ip_resolve'])) {
-            $settings->put('ip_resolve', $data['ip_resolve']);
+            $updates['ip_resolve'] = $data['ip_resolve'];
         }
 
         $apiKey = trim((string) ($data['api_key'] ?? ''));
         if ($apiKey !== '') {
-            $settings->put('api_key', Crypt::encryptString($apiKey));
+            $updates['api_key'] = Crypt::encryptString($apiKey);
         }
 
         $apiAccessTokenInput = trim((string) ($data['api_access_token'] ?? ''));
         $clearApiAccessToken = $request->boolean('clear_api_access_token');
         if ($apiAccessTokenInput !== '') {
-            $settings->put('api_access_token', Crypt::encryptString($apiAccessTokenInput));
+            $updates['api_access_token'] = Crypt::encryptString($apiAccessTokenInput);
         } elseif ($clearApiAccessToken) {
-            $settings->forget('api_access_token');
+            $deletes[] = 'api_access_token';
         }
+
+        $settings->updateMany($updates, $deletes);
 
         return back()->with('status', 'Settings saved.');
     }

@@ -6,6 +6,14 @@ return [
     'database' => [
         'connection' => env('AI_SUPPORT_DB_CONNECTION', 'mysql'),
     ],
+    'settings_cache' => [
+        // Cache ai_support_settings rows in Laravel Cache to avoid repeated per-key queries.
+        'enabled' => (bool) env('AI_SUPPORT_SETTINGS_CACHE_ENABLED', true),
+        // Cache store name. Leave null to use the application's default cache driver.
+        'store' => env('AI_SUPPORT_SETTINGS_CACHE_STORE'),
+        // Cache lifetime in seconds. Updates and deletes invalidate/refresh automatically.
+        'ttl' => (int) env('AI_SUPPORT_SETTINGS_CACHE_TTL', 3600),
+    ],
     // Product slug used by <x-ai-support::widget /> when it has no `product` attribute.
     'product_id' => env('AI_SUPPORT_PRODUCT_ID', 'your-product'),
     'admin_middleware' => ['web', 'auth'],
